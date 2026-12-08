@@ -66,20 +66,26 @@ function drawChart(now) {
   const top = 36, bot = H - 24, maxV = 0.4;
   const X = (t) => W - ((now - t) / 10000) * (W - 50) - 10;
   const Y = (v) => bot - (Math.min(v, maxV) / maxV) * (bot - top);
-  cctx.font = "12px Inter, sans-serif"; cctx.fillStyle = "#9aa0b4";
+  cctx.font = "500 12px 'JetBrains Mono', monospace"; cctx.fillStyle = "#6E665A"; cctx.lineWidth = 1.5;
   for (const v of [0, 0.1, 0.2, 0.3, 0.4]) {
     cctx.fillText(fmt(v, 1), 8, Y(v) + 4);
-    cctx.strokeStyle = "#2c2f3a"; cctx.beginPath(); cctx.moveTo(40, Y(v)); cctx.lineTo(W - 10, Y(v)); cctx.stroke();
+    cctx.strokeStyle = "#D8CBB3"; cctx.beginPath(); cctx.moveTo(40, Y(v)); cctx.lineTo(W - 10, Y(v)); cctx.stroke();
   }
-  cctx.fillStyle = "rgba(239,71,111,.35)";
-  for (let i = 1; i < history.length; i++) {
-    if (history[i].v < thr) cctx.fillRect(X(history[i - 1].t), top, Math.max(1, X(history[i].t) - X(history[i - 1].t)), bot - top);
+  // Barres : une barre tous les 100 ms (valeur moyenne), orange sous le seuil
+  const slot = 100, gap = 2, bw = Math.max(2, ((W - 50) / (10000 / slot)) - gap);
+  const buckets = new Map();
+  for (const p of history) {
+    const k = Math.floor(p.t / slot), b = buckets.get(k) || { s: 0, n: 0 };
+    b.s += p.v; b.n++; buckets.set(k, b);
   }
-  cctx.setLineDash([6, 5]); cctx.strokeStyle = "#ffd166"; cctx.lineWidth = 2;
+  for (const [k, b] of buckets) {
+    const v = b.s / b.n, x = X((k + 1) * slot) - bw;
+    if (x < 40) continue;
+    cctx.fillStyle = v < thr ? "#FF5B1F" : "#1B1A17";
+    cctx.fillRect(x, Y(v), bw, bot - Y(v));
+  }
+  cctx.setLineDash([8, 6]); cctx.strokeStyle = "#FF5B1F"; cctx.lineWidth = 3;
   cctx.beginPath(); cctx.moveTo(40, Y(thr)); cctx.lineTo(W - 10, Y(thr)); cctx.stroke(); cctx.setLineDash([]);
-  cctx.strokeStyle = "#f2f3f7"; cctx.lineWidth = 2.5; cctx.beginPath();
-  history.forEach((p, i) => { const x = Math.max(40, X(p.t)); i ? cctx.lineTo(x, Y(p.v)) : cctx.moveTo(x, Y(p.v)); });
-  cctx.stroke();
 }
 
 function clearClosure() {
@@ -106,8 +112,8 @@ function loop() {
       const px = (i) => ({ x: face[i].x * W, y: face[i].y * H });
       const L = LEFT.map(px), R = RIGHT.map(px);
       const value = (eyeAspectRatio(L) + eyeAspectRatio(R)) / 2;
-      const col = value < thr ? "#ef476f" : "#06a77d";
-      octx.fillStyle = "rgba(255,255,255,.35)";
+      const col = value < thr ? "#FF5B1F" : "#F3EBDD";
+      octx.fillStyle = "rgba(243,235,221,.35)";
       for (let i = 0; i < face.length; i += 3) octx.fillRect(face[i].x * W - 1, face[i].y * H - 1, 2, 2);
       for (const eye of [L, R]) {
         octx.strokeStyle = col; octx.lineWidth = 3; octx.beginPath();
@@ -127,22 +133,26 @@ function loop() {
 
 async function startCamera() {
   const msg = $("msg");
-  $("start").disabled = true; msg.textContent = "Chargement du réseau de neurones (environ 4 Mo)…";
+  $("start").disabled = true;
+  msg.style.display = "grid";
   let stream;
   try {
-    const { FaceLandmarker, FilesetResolver } = await import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs");
-    const files = await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
-    const model = "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
-    try {
-      landmarker = await FaceLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: model, delegate: "GPU" }, runningMode: "VIDEO", numFaces: 1 });
-    } catch (e) {
-      landmarker = await FaceLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: model, delegate: "CPU" }, runningMode: "VIDEO", numFaces: 1 });
+    if (!landmarker) {
+      msg.textContent = "Chargement du réseau de neurones (environ 4 Mo)…";
+      const { FaceLandmarker, FilesetResolver } = await import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs");
+      const files = await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
+      const model = "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
+      try {
+        landmarker = await FaceLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: model, delegate: "GPU" }, runningMode: "VIDEO", numFaces: 1 });
+      } catch (e) {
+        landmarker = await FaceLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: model, delegate: "CPU" }, runningMode: "VIDEO", numFaces: 1 });
+      }
     }
     msg.textContent = "Autorisez l'accès à la caméra…";
     stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480, facingMode: "user" }, audio: false });
     video.srcObject = stream; await video.play();
     msg.style.display = "none"; running = true; $("calib").disabled = false;
-    $("start").textContent = "Caméra active";
+    $("start").textContent = "Arrêter la caméra"; $("start").disabled = false;
     setSim(false);
   } catch (e) {
     stream?.getTracks().forEach((track) => track.stop());
@@ -154,6 +164,23 @@ async function startCamera() {
     msg.innerHTML = "";
     msg.append("Impossible de démarrer : " + (e && e.message ? e.message : e),
       document.createElement("br"), "Vérifiez Internet et l'autorisation caméra, ou utilisez le mode simulation.");
+  }
+}
+
+function stopCamera() {
+  running = false;
+  cancelAnimationFrame(cameraFrame);
+  video.srcObject?.getTracks().forEach((track) => track.stop());
+  video.srcObject = null;
+  lastVideoTime = -1;
+  calibrating = null;
+  octx.clearRect(0, 0, overlay.width, overlay.height);
+  $("calib").disabled = true;
+  $("start").textContent = "Démarrer la caméra";
+  if (!simMode) {
+    setSim(false);
+    $("msg").style.display = "grid";
+    $("msg").textContent = "Caméra arrêtée. Redémarrez-la ou utilisez le mode simulation.";
   }
 }
 
@@ -194,7 +221,7 @@ function setSim(on) {
 }
 
 // ---------- Événements ----------
-$("start").addEventListener("click", startCamera);
+$("start").addEventListener("click", () => (running ? stopCamera() : startCamera()));
 $("sim").addEventListener("click", () => setSim(!simMode));
 $("calib").addEventListener("click", () => { calibrating = { t0: performance.now(), vals: [] }; $("hint").textContent = "Calibrage : gardez les yeux ouverts 2 secondes…"; });
 $("sound").addEventListener("click", () => {
