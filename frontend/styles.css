@@ -1,0 +1,48 @@
+/* VOICE: tableau de bord de voiture la nuit, clair et lisible de loin (projeté en classe)
+   IDEA: l'écran de surveillance conducteur d'une voiture récente
+   PICTURE: la webcam avec les points des yeux, la valeur EAR en très grand, la courbe en direct
+   COLOUR and TYPE: anthracite, vert = éveillé, rose-rouge = alerte, jaune = seuil ; Inter
+   LAYOUT: vidéo à gauche, mesures à droite, courbe en bas ; empilé sur petit écran */
+:root{--bg:#131418;--panel:#1d1f26;--ink:#f2f3f7;--mute:#9aa0b4;--ok:#06a77d;--bad:#ef476f;--warn:#ffd166;--line:#2c2f3a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:baseline;justify-content:space-between;padding:20px max(4vw,16px) 8px}
+h1{font-size:clamp(26px,3.2vw,40px);line-height:1.05;margin:0;font-weight:800}
+header p{margin:0;color:var(--mute)}
+main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px;padding:12px max(4vw,16px) 24px}
+.cam{position:relative;background:#000;border-radius:18px;overflow:hidden;aspect-ratio:4/3}
+.cam video,.cam canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.cam .msg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:var(--mute)}
+.side{display:flex;flex-direction:column;gap:16px}
+.card{background:var(--panel);border-radius:18px;padding:18px 20px}
+.state{font-size:clamp(28px,3.4vw,44px);font-weight:800;line-height:1.05;padding:18px 20px;border-radius:18px;background:var(--panel)}
+.state small{display:block;font-size:15px;font-weight:400;color:var(--mute);margin-top:6px}
+.state.ok{background:#0c3b2e}.state.blink{background:#3d3416}.state.alarm{background:var(--bad)}
+.state.alarm small{color:#fff}
+.nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.num b{display:block;font-size:clamp(28px,3vw,40px);font-weight:800;font-variant-numeric:tabular-nums;line-height:1.1}
+.num span{color:var(--mute);font-size:14px}
+.controls{display:flex;flex-wrap:wrap;gap:10px}
+button{font:600 16px Inter,system-ui,sans-serif;min-height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:#2a2d38;color:var(--ink);cursor:pointer}
+button.primary{background:var(--ok);border-color:var(--ok);color:#06140f}
+button:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+button[aria-pressed=true]{background:var(--warn);color:#1b1500;border-color:var(--warn)}
+label{display:grid;grid-template-columns:9em minmax(0,1fr) 3.5em;gap:10px;align-items:center;font-size:15px;color:var(--mute)}
+label output{color:var(--ink);font-variant-numeric:tabular-nums;text-align:right}
+input[type=range]{width:100%;accent-color:var(--warn)}
+.chart{grid-column:1/-1;position:relative;height:200px;background:var(--panel);border-radius:18px}
+.chart canvas{position:absolute;inset:0;width:100%;height:100%}
+.legend{position:absolute;top:10px;left:16px;font-size:13px;color:var(--mute)}
+.legend i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin:0 6px 0 12px}
+.flash{position:fixed;inset:0;pointer-events:none;border:18px solid var(--bad);opacity:0}
+.flash.on{opacity:1;animation:pulse .5s infinite alternate}
+@keyframes pulse{to{border-color:#ff9fb3}}
+@media (prefers-reduced-motion:reduce){.flash.on{animation:none}}
+.hint{color:var(--mute);font-size:14px;margin:0}
+kbd{background:#2a2d38;border-radius:6px;padding:1px 7px;font:inherit}
+@media(max-width:820px){main{grid-template-columns:minmax(0,1fr)}}
+
+.settings{display:grid;gap:12px}
+.legend .measured{background:#f2f3f7}
+.legend .threshold{background:#ffd166}
+.legend .closed-eyes{background:#ef476f}

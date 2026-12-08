@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Détecteur de somnolence</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<header>
+  <h1>Détecteur de somnolence</h1>
+  <p>Démo : un réseau de neurones repère les yeux, l'EAR mesure leur ouverture.</p>
+</header>
+<main>
+  <div class="cam">
+    <video id="video" playsinline muted></video>
+    <canvas id="overlay"></canvas>
+    <div class="msg" id="msg">Cliquez sur « Démarrer la caméra », puis autorisez l'accès à la webcam.<br>Sans caméra : utilisez le mode simulation.</div>
+  </div>
+  <div class="side">
+    <div class="state" id="state">En attente<small id="stateSub">Aucune mesure pour l'instant</small></div>
+    <div class="card nums">
+      <div class="num"><b id="ear">–</b><span>EAR (ouverture)</span></div>
+      <div class="num"><b id="closed">0,0 s</b><span>yeux fermés</span></div>
+      <div class="num"><b id="blinks">0</b><span>clignements</span></div>
+    </div>
+    <div class="card settings">
+      <div class="controls">
+        <button class="primary" id="start">Démarrer la caméra</button>
+        <button id="calib" disabled>Calibrer (yeux ouverts)</button>
+        <button id="sim" aria-pressed="false">Mode simulation</button>
+        <button id="sound" aria-pressed="true">Son : oui</button>
+        <button id="hold" hidden>Maintenir : fermer les yeux</button>
+      </div>
+      <label>Seuil EAR <input id="thr" type="range" min="0.10" max="0.35" step="0.01" value="0.20"><output id="thrV">0,20</output></label>
+      <label>Durée avant alarme <input id="dur" type="range" min="0.5" max="3" step="0.1" value="1.5"><output id="durV">1,5 s</output></label>
+      <p class="hint" id="hint">Fermez les yeux plus de 1,5 s : l'alarme se déclenche. Un clignement normal ne la déclenche pas.</p>
+    </div>
+  </div>
+  <div class="chart"><canvas id="chart"></canvas><div class="legend"><i class="measured"></i>EAR mesuré<i class="threshold"></i>seuil<i class="closed-eyes"></i>yeux fermés</div></div>
+</main>
+<div class="flash" id="flash"></div>
+
+<script type="module" src="./app.mjs"></script>
+</body>
+</html>
